@@ -6,6 +6,7 @@ import rateLimit from 'express-rate-limit';
 import mongoose from 'mongoose';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { existsSync } from 'fs';
 
 // Import routes
 import evaluateAssignment from './api/evaluateAssignment.js';
@@ -39,8 +40,11 @@ const limiter = rateLimit({
 app.use('/api/', limiter);
 
 // CORS configuration
+const isProduction = process.env.NODE_ENV === 'production';
+const frontendUrl = process.env.FRONTEND_URL || (isProduction ? undefined : 'http://localhost:5173');
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin: frontendUrl || true, // Allow same origin in production
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
   allowedHeaders: ['Content-Type', 'Authorization']
@@ -69,20 +73,22 @@ const connectDB = async () => {
   }
 };
 
-// Root route - Welcome message
-app.get('/', (req, res) => {
-  res.json({
-    message: '🚀 AI Assignment Evaluator API',
-    status: 'running',
-    version: '1.0.0',
-    endpoints: {
-      health: '/api/health',
-      evaluate: '/api/evaluate',
-      feedback: '/api/feedback',
-      blog: '/api/blog'
-    }
+// Root route - Welcome message (only in development, production serves frontend)
+if (!isProduction) {
+  app.get('/', (req, res) => {
+    res.json({
+      message: '🚀 AI Assignment Evaluator API',
+      status: 'running',
+      version: '1.0.0',
+      endpoints: {
+        health: '/api/health',
+        evaluate: '/api/evaluate',
+        feedback: '/api/feedback',
+        blog: '/api/blog'
+      }
+    });
   });
-});
+}
 
 // Health check route
 app.get('/api/health', (req, res) => {
@@ -102,6 +108,29 @@ app.use('/api/blogs', saveBlog);
 app.use('/api/comments', commentsAPI);
 app.use('/api/auth', authAPI);
 
+// Serve static files from frontend build in production
+if (isProduction) {
+  const frontendBuildPath = path.join(__dirname, '..', 'frontend', 'dist');
+  
+  if (existsSync(frontendBuildPath)) {
+    // Serve static files
+    app.use(express.static(frontendBuildPath));
+    
+    // Handle React Router - serve index.html for all non-API routes
+    app.get('*', (req, res, next) => {
+      // Don't serve index.html for API routes
+      if (req.path.startsWith('/api')) {
+        return next();
+      }
+      res.sendFile(path.join(frontendBuildPath, 'index.html'));
+    });
+    
+    console.log('✅ Serving frontend build from:', frontendBuildPath);
+  } else {
+    console.log('⚠️  Frontend build not found. API-only mode.');
+  }
+}
+
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error('Server Error:', err);
@@ -111,9 +140,9 @@ app.use((err, req, res, next) => {
   });
 });
 
-// 404 handler
-app.use((req, res) => {
-  res.status(404).json({ error: 'Route not found' });
+// 404 handler for API routes only (frontend handles its own 404s)
+app.use('/api/*', (req, res) => {
+  res.status(404).json({ error: 'API route not found' });
 });
 
 // Start server

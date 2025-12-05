@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: ai-assign-eval
+    env: node
+    buildCommand: cd backend && node build.js
+    startCommand: cd backend && node server.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # PORT is automatically set by Render, but you can override if needed
+      # - key: PORT
+      #   value: 10000
+    # Add your environment variables here:
+    # - key: MONGODB_URI
+    #   sync: false
+    # - key: FRONTEND_URL
+    #   sync: false
+    # Add other env vars as needed
+

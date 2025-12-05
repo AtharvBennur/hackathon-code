@@ -173,19 +173,73 @@ npm run build
 | `CLOUDINARY_API_KEY` | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | Cloudinary API secret |
 
-## Deployment
+## Deployment (Single Server - Render)
 
-### Frontend (Vercel)
-1. Push to GitHub
-2. Import to Vercel
-3. Set environment variables
-4. Deploy
+This project is configured for **single-server deployment** where both frontend and backend run on one server.
 
-### Backend (Render/Railway)
-1. Push to GitHub
-2. Create new web service
-3. Set environment variables
-4. Deploy
+### Quick Start
+
+1. **Run locally (Development):**
+   ```bash
+   cd backend
+   node server.js
+   ```
+   This will install dependencies, start both servers, and open your browser.
+
+2. **Run locally (Production mode):**
+   ```bash
+   cd backend
+   NODE_ENV=production node server.js
+   ```
+   This builds the frontend and serves everything from one server.
+
+### Deploy to Render (Recommended)
+
+1. **Push to GitHub** (see commands below)
+
+2. **Go to [Render.com](https://render.com)** and sign up/login
+
+3. **Create New Web Service:**
+   - Click "New +" → "Web Service"
+   - Connect your GitHub repository: `AtharvBennur/hackathon-code`
+   - Use these settings:
+     - **Name:** `ai-assign-eval` (or your preferred name)
+     - **Environment:** `Node`
+     - **Build Command:** `cd backend && node build.js`
+     - **Start Command:** `cd backend && node server.js`
+     - **Root Directory:** Leave empty (or use `backend` if you want)
+
+4. **Set Environment Variables:**
+   In Render dashboard, go to "Environment" and add:
+   ```
+   NODE_ENV=production
+   PORT=10000 (or let Render assign automatically)
+   MONGODB_URI=your-mongodb-connection-string
+   FIREBASE_PROJECT_ID=your-firebase-project-id
+   FIREBASE_CLIENT_EMAIL=your-firebase-client-email
+   FIREBASE_PRIVATE_KEY=your-firebase-private-key
+   GROQ_API_KEY=your-groq-api-key
+   CLOUDINARY_CLOUD_NAME=your-cloudinary-cloud-name
+   CLOUDINARY_API_KEY=your-cloudinary-api-key
+   CLOUDINARY_API_SECRET=your-cloudinary-api-secret
+   ```
+
+5. **Deploy:**
+   - Click "Create Web Service"
+   - Render will build and deploy your app
+   - Your app will be live at: `https://your-app-name.onrender.com`
+
+### How Single-Server Deployment Works
+
+- **Build Phase:** Installs all dependencies and builds frontend React app
+- **Start Phase:** Express backend serves:
+  - API routes at `/api/*`
+  - Frontend static files from `frontend/dist`
+  - React Router handles all frontend routes
+
+### Alternative: Using render.yaml
+
+If you pushed `render.yaml` with your code, Render will automatically detect it and use those settings. Just connect your repo and deploy!
 
 ## License
 

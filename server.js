@@ -1,10 +1,7 @@
-import { spawn, exec } from 'child_process';
+import { spawn } from 'child_process';
 import { existsSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
-import { promisify } from 'util';
-
-const execAsync = promisify(exec);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
@@ -29,22 +26,30 @@ function hasNodeModules(path) {
 }
 
 // Install dependencies
-async function installDependencies(path, name) {
-  log(`\n📦 Installing dependencies for ${name}...`, 'cyan');
-  try {
-    const { stdout, stderr } = await execAsync('npm install', { 
+function installDependencies(path, name) {
+  return new Promise((resolve, reject) => {
+    log(`\n📦 Installing dependencies for ${name}...`, 'cyan');
+    const installProcess = spawn('npm', ['install'], {
       cwd: path,
-      stdio: 'inherit'
+      stdio: 'inherit',
+      shell: true
     });
-    if (stderr && !stderr.includes('npm WARN')) {
-      log(`⚠️  Warnings during ${name} installation: ${stderr}`, 'yellow');
-    }
-    log(`✅ ${name} dependencies installed successfully!`, 'green');
-    return true;
-  } catch (error) {
-    log(`❌ Failed to install ${name} dependencies: ${error.message}`, 'red');
-    return false;
-  }
+
+    installProcess.on('close', (code) => {
+      if (code === 0) {
+        log(`✅ ${name} dependencies installed successfully!`, 'green');
+        resolve(true);
+      } else {
+        log(`❌ Failed to install ${name} dependencies (exit code: ${code})`, 'red');
+        reject(new Error(`Installation failed with code ${code}`));
+      }
+    });
+
+    installProcess.on('error', (error) => {
+      log(`❌ Failed to install ${name} dependencies: ${error.message}`, 'red');
+      reject(error);
+    });
+  });
 }
 
 // Start backend server
