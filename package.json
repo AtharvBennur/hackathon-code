@@ -2,6 +2,8 @@
   "name": "ai-assign-eval",
   "version": "1.0.0",
   "description": "Smart AI Assignment Evaluator + Blog Generator System",
+  "type": "module",
+  "main": "server.js",
   "scripts": {
     "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install",
     "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
